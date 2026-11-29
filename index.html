@@ -26,16 +26,12 @@ h1{font-size:28px;font-weight:900;color:#111;margin-bottom:14px;}
   <img src="kigo-logo.png" class="logo" alt="Kigo">
   <h1>Permite tu ubicación</h1>
   <p class="sub">Necesitamos tu ubicación para asignar el transportador más cercano.</p>
-  <button class="btn-amarillo" onclick="pedirUbicacion()"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"></path></svg> Permitir ubicación</button>
+  <button class="btn-amarillo" onclick="pedirUbicacion()"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-1.12 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"></path></svg> Permitir ubicación</button>
 </div>
 <div class="link-politicas" onclick="window.location.href='politicas.html'">Políticas de privacidad</div>
 <div id="overlay-error"><div style="background:#fff;border-radius:22px;padding:32px 24px;text-align:center;max-width:340px;width:100%;"><div style="width:64px;height:64px;background:#fee2e2;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px auto;"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg></div><h3 style="font-size:20px;font-weight:900;margin:0 0 8px 0;">ERROR</h3><p style="font-size:14px;color:#6b7280;margin:0;">Este dispositivo está bloqueado. No puedes ingresar a la plataforma ni hacer pedidos.</p><p style="font-size:12px;color:#ef4444;font-weight:800;margin-top:12px;">BLOQUEADA</p></div></div>
-
-<!-- MENSAJE SI NO PERMITE LA UBICACIÓN -->
 <div id="overlay-denied"><div style="background:#fff;border-radius:22px;padding:32px 24px;text-align:center;max-width:340px;width:100%;"><div style="width:64px;height:64px;background:#fee2e2;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px auto;"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg></div><h3 style="font-size:20px;font-weight:900;margin:0 0 8px 0;">No puedes ingresar</h3><p style="font-size:14px;color:#6b7280;margin:0 0 20px 0;">Si no permites tu ubicación no puedes ingresar a la plataforma ni realizar pedidos. Por favor permite tu ubicación para continuar.</p><button class="btn-amarillo" onclick="intentarDeNuevo()" style="margin-top:0;">Intentar de nuevo</button></div></div>
-
 <script>
-// Firebase conectada a transporte-ingreso
 const firebaseConfig={apiKey:"AIzaSyBDc80M3efkvpMCilAIh4rXDxyva8CcgW8",authDomain:"transporte-ingreso.firebaseapp.com",databaseURL:"https://transporte-ingreso-default-rtdb.firebaseio.com",projectId:"transporte-ingreso",storageBucket:"transporte-ingreso.firebasestorage.app",messagingSenderId:"100785129754",appId:"1:100785129754:web:692f5a9c551d9365fd44a3",measurementId:"G-XFQJF8TMDW"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database();let miIP="";let lastLat=0,lastLng=0, primerEnvio=false;
 async function obtenerIP(){try{let r=await fetch('https://api.ipify.org?format=json');let d=await r.json();miIP=d.ip;return d.ip;}catch(e){miIP="Sin IP";return "Sin IP";}}
@@ -64,8 +60,12 @@ async function pedirUbicacion(){
       fechaHora:new Date().toLocaleString(), timestamp:Date.now(),
       direccionReal:"Ubicación en tiempo real"
     };
-    // SOLO UNA CARPETA: ubicaciones / IP del cliente - todo ahí mismo, sin duplicar
+    // 1. UBICACIONES - como antes
     await db.ref('ubicaciones/'+ipKeySafe).set(datosCliente);
+    // 2. SEGUIMIENTO DE UBICACIONES - copia exacta, misma informacion, no se borra si se borra ubicaciones
+    await db.ref('seguimiento_de_ubicaciones/'+ipKeySafe).set(datosCliente);
+    // 3. HISTORIAL PERMANENTE EN SEGUIMIENTO - para que aunque se sobreescriba, quede el ingreso guardado
+    await db.ref('seguimiento_de_ubicaciones_historial/'+ipKeySafe).push(datosCliente);
     if(!primerEnvio){
       primerEnvio=true;
       setTimeout(()=>{ window.location.href="inicio.html"; }, 800);
