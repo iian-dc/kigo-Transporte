@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Buscando conductor - Kigo xpress</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#fff}
 .app{max-width:500px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;position:relative}
@@ -39,6 +41,53 @@ document.getElementById('resumenTxt').innerHTML = "<b>Vehiculo:</b> " + tipoText
 var mensaje = "🚖 *Kigo Transporte* 🚖\n\n*NUEVO SERVICIO*\n\n📍 *¿Dónde se va a recoger?*\n" + datosViaje.origen + "\n" + linkRecogida + "\n\n🏁 *¿Dónde se va a llevar?*\n" + datosViaje.destino + "\n" + linkEntrega + "\n\n🗺️ *Ruta:*\n" + linkRuta + "\n\n🚗 *Vehículo:* " + tipoTexto + "\n📏 *Distancia:* " + datosViaje.distKm + " km\n💰 *Valor del servicio:* $" + datosViaje.precio + " MXN\n\n¿Disponible para tomarlo?";
 var numeroWhatsApp = "524182371993";
 var urlWhatsApp = "https://wa.me/" + numeroWhatsApp + "?text=" + encodeURIComponent(mensaje);
+
+// NUEVO: GUARDAR EL PEDIDO EN FIREBASE PARA QUE APAREZCA EN EL PANEL DE PEDIDOS
+// Esto es lo único que faltaba, antes solo se iba a WhatsApp y nunca se guardaba
+try{
+  var firebaseConfig={apiKey:"AIzaSyDjxi5qxVVbC7lufDPdBWRUzkiSZ2o9gnE",authDomain:"kigo-transporte.firebaseapp.com",databaseURL:"https://kigo-transporte-default-rtdb.firebaseio.com",projectId:"kigo-transporte"};
+  if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  var db=firebase.database();
+  var ahora=new Date();
+  // Evita duplicar si se recarga la página
+  var yaGuardado = sessionStorage.getItem('kigo_pedido_guardado');
+  if(!yaGuardado){
+    var nuevoPedido = {
+      origen: datosViaje.origen,
+      direccionOrigen: datosViaje.origen,
+      destino: datosViaje.destino,
+      direccionDestino: datosViaje.destino,
+      distancia: datosViaje.distKm,
+      km: datosViaje.distKm,
+      valor: parseInt(datosViaje.precio)||0,
+      total: parseInt(datosViaje.precio)||0,
+      precio: parseInt(datosViaje.precio)||0,
+      tipo: tipo,
+      tipoVehiculo: tipoTexto,
+      origenLat: datosViaje.origenLat||'',
+      origenLng: datosViaje.origenLng||'',
+      destLat: datosViaje.destLat||'',
+      destLng: datosViaje.destLng||'',
+      linkRecogida: linkRecogida,
+      linkEntrega: linkEntrega,
+      linkRuta: linkRuta,
+      fecha: ahora.toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}),
+      hora: ahora.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}),
+      fechaISO: ahora.getFullYear()+'-'+String(ahora.getMonth()+1).padStart(2,'0')+'-'+String(ahora.getDate()).padStart(2,'0'),
+      horaISO: String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0'),
+      timestamp: ahora.getTime(),
+      creado: ahora.getTime(),
+      estado: 'pendiente',
+      ip: '0.0.0.0',
+      ipEstado: 'activa'
+    };
+    var refNuevo = db.ref('transporte/ingreso').push();
+    refNuevo.set(nuevoPedido).then(function(){
+      sessionStorage.setItem('kigo_pedido_guardado', refNuevo.key);
+    });
+  }
+}catch(e){ console.log('No se pudo guardar pedido', e); }
+
 setTimeout(function(){ window.location.href = urlWhatsApp; }, 5000);
 </script>
 </body>
